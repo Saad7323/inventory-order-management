@@ -9,3 +9,6 @@ data/backups/
 output/screenshots/
 test-results/
 playwright-report/
+
+output/submissions/
+output/final-evidence/
