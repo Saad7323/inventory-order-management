@@ -3,6 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { createDatabase } = require("./database");
 const { audit } = require("./audit");
+const v = require("./validation");
 const TABLES = [
   "users",
   "customers",
@@ -82,6 +83,28 @@ function importTables(db, tables) {
           throw new Error("Record IDs must be positive.");
       }
       insert.run(...names.map((name) => row[name]));
+    }
+  }
+  // SQL constraints alone do not enforce the application's quantity and money limits.
+  for (const product of db.prepare("SELECT * FROM products").all()) {
+    v.money(product.unit_price, "Product price");
+    v.integer(product.reorder_level, "Reorder level", 0);
+  }
+  for (const [table, price] of [["order_items", "unit_price"], ["purchase_order_items", "unit_cost"]]) {
+    for (const line of db.prepare(`SELECT * FROM ${table}`).all()) {
+      v.integer(line.quantity, "Line quantity");
+      v.money(line[price], "Line price");
+    }
+  }
+  for (const [table, lines, key, price] of [
+    ["orders", "order_items", "order_id", "unit_price"],
+    ["purchase_orders", "purchase_order_items", "purchase_order_id", "unit_cost"],
+  ]) {
+    for (const order of db.prepare(`SELECT * FROM ${table}`).all()) {
+      const items = db.prepare(`SELECT * FROM ${lines} WHERE ${key}=?`).all(order.id);
+      if (!items.length || items.length > 100 ||
+          Math.abs(v.totalCents(items, row => row[price], row => row.quantity) - order.total_amount) > 0.000001)
+        throw new Error("Invalid order lines or total in backup.");
     }
   }
   if (db.pragma("foreign_key_check").length)

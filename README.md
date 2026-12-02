@@ -8,6 +8,7 @@ Use **Node.js 24 or newer**.
 
 ```sh
 npm ci
+cp .env.example .env  # Optional: edit host, port and database path
 npm start
 ```
 
@@ -21,6 +22,16 @@ npm test          # Service and HTTP integration tests
 npm run test:e2e  # Browser workflows; uses an installed Google Chrome
 npm run test:all  # Both suites
 ```
+
+For a portable browser install (also used in GitHub Actions):
+
+```sh
+npx playwright install chromium
+PLAYWRIGHT_BROWSER=chromium npm run test:e2e
+npm run test:evidence  # Both suites plus logs and an execution manifest
+```
+
+On Windows PowerShell set `$env:PLAYWRIGHT_BROWSER="chromium"` before running the test command. On Linux, `npx playwright install --with-deps chromium` also installs required system libraries.
 
 Browser tests use an isolated temporary database on port 3101. They do not touch your workspace data. Screenshots are generated under `output/screenshots/`. Install Google Chrome to use the included Playwright configuration, or change `channel: 'chrome'` in `playwright.config.js` to a browser available on your machine.
 
@@ -78,6 +89,21 @@ To restore, select a StockPilot backup, type `RESTORE`, and submit. Validation o
 
 Passwords use salted scrypt hashes. Sessions use hashed random tokens, expire after eight hours, and have HttpOnly/SameSite cookies. State-changing forms require CSRF tokens. Sign-in attempts are rate limited. The app serves its own scripts, icons, and styles; no external chart or font services are required.
 
+The optional `.env` is loaded by the start/dev scripts; shell environment variables take precedence. Never commit your `.env` or live database.
+
 This is a single-workspace application. Payments, tax, delivery tracking, partial purchase receiving, multiple warehouses, and automatic remote backups are not included.
 
 See [architecture](docs/architecture.md), [feature/use-case map](docs/use-cases.md), and the [demo script](docs/demo-script.md). The older midsemester report and PDF are retained as historical evaluation artifacts.
+
+
+## Troubleshooting
+
+- **Native module / Node mismatch:** use Node 24+, then run `npm ci` again. Build tools may be required if a prebuilt SQLite binary is unavailable for your platform.
+- **Port already in use:** set a free `PORT` in `.env`; browse that port. Browser tests require port 3101 to be free.
+- **Cannot write database:** choose a writable `DATABASE_PATH`; do not run the application from a read-only archive. Extract first.
+- **Browser executable missing:** use the Chromium installation commands above, or install Google Chrome for the default configuration.
+- **Form expired / session expired:** reload and sign in again before resubmitting. Confirm the order history before repeating a sale.
+- **Invalid restore:** keep the current workspace; select an unmodified exported JSON backup. A failed pre-restore safety-file write prevents replacement.
+- **Forgotten password:** another manager can create a replacement account and disable the old one. If all managers are locked out, recover a known backup using an offline administrative process; there is no unauthenticated password-reset bypass.
+
+See [usage guide](docs/usage-guide.md), [final changes and limitations](docs/end-semester.md), and [requirements verification](docs/testing.md). Installation and execution instructions are maintained in this README only.

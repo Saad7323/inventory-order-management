@@ -8,7 +8,7 @@ module.exports = defineConfig({
   use: {
     actionTimeout: 10000,
     baseURL: "http://127.0.0.1:3101",
-    channel: "chrome",
+    channel: process.env.PLAYWRIGHT_BROWSER === "chromium" ? undefined : "chrome",
     viewport: { width: 1440, height: 1050 },
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
