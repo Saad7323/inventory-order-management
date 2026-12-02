@@ -23,7 +23,14 @@ function pageQuery(db, select, from, where, params, order, query = {}) {
     limit,
   };
 }
+function amountRange(query, low, high, label) {
+  if (query[low] !== undefined && query[low] !== "" &&
+      query[high] !== undefined && query[high] !== "" &&
+      v.money(query[low], `Minimum ${label}`) > v.money(query[high], `Maximum ${label}`))
+    throw new v.ValidationError(`Minimum ${label} must not exceed maximum ${label}.`);
+}
 function productFilter(query) {
+  amountRange(query, "minPrice", "maxPrice", "price");
   const clauses = ["1=1"];
   const params = [];
   const q = String(query.q || "")
@@ -82,7 +89,7 @@ function products(db, query) {
     "FROM products p",
     where,
     params,
-    `${sorts[query.sort] || sorts.name} ${query.direction === "desc" ? "DESC" : "ASC"}, p.id`,
+    `${Object.hasOwn(sorts, query.sort) ? sorts[query.sort] : sorts.name} ${query.direction === "desc" ? "DESC" : "ASC"}, p.id`,
     query,
   );
 }
@@ -101,6 +108,7 @@ function dateFilter(query, column, clauses, params) {
     );
 }
 function orderFilter(query) {
+  amountRange(query, "minTotal", "maxTotal", "total");
   const clauses = ["1=1"];
   const params = [];
   if (query.q) {

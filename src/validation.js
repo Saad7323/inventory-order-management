@@ -5,6 +5,8 @@ class ValidationError extends Error {
   }
 }
 function text(value, label, { required = true, max = 160 } = {}) {
+  if (value != null && typeof value !== "string" && typeof value !== "number")
+    throw new ValidationError(`${label} must be text.`);
   const result = String(value ?? "").trim();
   if (required && !result) throw new ValidationError(`${label} is required.`);
   if (result.length > max)
@@ -14,7 +16,8 @@ function text(value, label, { required = true, max = 160 } = {}) {
 function integer(value, label, min = 1, max = 100000000) {
   const result = Number(value);
   if (
-    value === "" ||
+    !["string", "number"].includes(typeof value) ||
+    (typeof value === "string" && !value.trim()) ||
     value == null ||
     !Number.isSafeInteger(result) ||
     result < min ||
@@ -28,7 +31,8 @@ function integer(value, label, min = 1, max = 100000000) {
 function money(value, label = "Price") {
   const result = Number(value);
   if (
-    value === "" ||
+    !["string", "number"].includes(typeof value) ||
+    (typeof value === "string" && !value.trim()) ||
     value == null ||
     !Number.isFinite(result) ||
     result < 0 ||
