@@ -5,8 +5,15 @@ const { spawnSync, execFileSync } = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 const destination = path.join(root, 'output', 'final-evidence');
 fs.mkdirSync(destination, { recursive: true });
+let revision = 'Source archive (Git metadata unavailable)';
+try {
+  revision = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+} catch {
+  const snapshot = path.join(root, 'SOURCE_REVISION.txt');
+  if (fs.existsSync(snapshot)) revision = fs.readFileSync(snapshot, 'utf8').trim();
+}
 const manifest = { generatedAt: new Date().toISOString(), node: process.version,
-  platform: `${process.platform}/${process.arch}`, commit: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim(), runs: [] };
+  platform: `${process.platform}/${process.arch}`, commit: revision, runs: [] };
 const tests = fs.readdirSync(path.join(root, 'test')).filter(n => n.endsWith('.test.js')).sort().map(n => `test/${n}`);
 for (const [name, executable, args] of [
   ['unit-integration', process.execPath, ['--test', '--test-reporter=tap', ...tests]],
